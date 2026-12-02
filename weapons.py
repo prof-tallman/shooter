@@ -30,6 +30,7 @@ class ItemBox(pygame.sprite.Sprite):
         super().__init__()
         if not ItemBox.images:
             ItemBox.load_assets()
+        assert ItemBox.images is not None, "ItemBox images do not exist"
 
         self.box_type = box_type
         self.quantity = quantity
@@ -68,6 +69,7 @@ class Bullet(pygame.sprite.Sprite):
         super().__init__()
         if not Bullet.image:
             Bullet.load_assets()
+        assert Bullet.image is not None, "Grenade image does not exist"
 
         self.vel_x = ENVIRONMENT.BULLET_VELOCITY_X
         self.damage = ENVIRONMENT.BULLET_FULL_DAMAGE
@@ -114,6 +116,7 @@ class Grenade(pygame.sprite.Sprite):
         super().__init__()
         if not Grenade.image:
             Grenade.load_assets()
+        assert Grenade.image is not None, "Grenade image does not exist"
 
         self.in_air = True
         self.vel_x = ENVIRONMENT.GRENADE_VELOCITY_X
@@ -207,6 +210,7 @@ class Explosion(pygame.sprite.Sprite):
         super().__init__()
         if not Explosion.animations:
             Explosion.load_assets()
+        assert Explosion.animations is not None, "Explosion animations do not exist"
 
         self.frame_idx = 0
         self.counter = 0
@@ -226,6 +230,7 @@ class Explosion(pygame.sprite.Sprite):
         Helper function to advance the explosion animation by one frame. The
         responsibility for timing the animation is elsewhere.
         '''
+        assert self.animations is not None, "Object animations do not exist"
         self.frame_idx += 1
         if self.frame_idx >= len(self.animations):
             self.kill()

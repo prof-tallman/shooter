@@ -58,7 +58,7 @@ class InteractiveShooter():
                 self.controller.throw = False
 
 
-    def main_menu(self, events: pygame.event) -> None:
+    def main_menu(self, events: list[pygame.event.Event]) -> None:
         '''
         Displays the main menu. This interface is the primary method for human
         players to click on a button and start a new, interactive game.
@@ -84,7 +84,7 @@ class InteractiveShooter():
                 self.game_mode = GameModes.QUIT
 
 
-    def interactive_game(self, events: pygame.event) -> None:
+    def interactive_game(self, events: list[pygame.event.Event]) -> None:
         '''
         Plays an interactive game between a human player and the computer AI.
         If the player advances to the next level, we will stay in interactive
@@ -100,7 +100,8 @@ class InteractiveShooter():
             intro_fade.draw_fade(self.screen)
 
         # Special case #2: player dies, restart same level
-        if not self.engine.player.alive:
+        assert self.engine.player is not None, "player does not exist"
+        if not self.engine.player.is_alive:
             if not death_fade.started:
                 death_fade.begin_fade()
             if not death_fade.finished:

@@ -64,7 +64,7 @@ class Soldier(pygame.sprite.Sprite):
         super().__init__()
         Soldier.load_assets(f'img/{kind}', kind, interactive_mode)
 
-        self.alive = True
+        self.is_alive = True
         self.health = health
         self.speed = speed
         self.ammo = ammo
@@ -77,6 +77,9 @@ class Soldier(pygame.sprite.Sprite):
         self.vel_x = 0
         self.in_air = True
         self.jump = False
+        self.shoot_delay = 0
+        self.throw_delay = 0
+        self.dx = 0
 
         # Action/Animation sprite related variables
         self.frame_idx = 0
@@ -123,7 +126,7 @@ class Soldier(pygame.sprite.Sprite):
         # Handle player animations
         new_action = (Action.JUMP if self.in_air 
                       else Action.RUN if self.vel_x != 0 
-                      else Action.DEATH if not self.alive
+                      else Action.DEATH if not self.is_alive
                       else Action.IDLE)
         if new_action != self.action:
             if self.counter_type == CounterType.TIME_BASED:
@@ -254,7 +257,7 @@ class Soldier(pygame.sprite.Sprite):
         '''
         self.health = 0
         self.vel_x = 0
-        self.alive = False
+        self.is_alive = False
 
     def draw(self, screen, camera_x):
         '''
@@ -272,7 +275,8 @@ class Enemy(Soldier):
         '''
         Initializes an Enemy object by setting animation frames and delays.
         '''
-        super().__init__(x, y, 'enemy', counter_type, 
+        super().__init__(x, y, 'enemy', 
+                         True if counter_type==CounterType.TIME_BASED else False, 
                          speed, health, ammo, grenades)
         self.animations = Soldier.animations['enemy']
         self.move_counter = 0
@@ -365,7 +369,9 @@ class Player(Soldier):
         '''
         Initializes a Player object by setting animation frames and delays.
         '''
-        super().__init__(x, y, 'player', counter_type, speed, health, ammo, grenades)
+        super().__init__(x, y, 'player', 
+                         True if counter_type==CounterType.TIME_BASED else False, 
+                         speed, health, ammo, grenades)
         self.animations = Soldier.animations['player']
         if counter_type == CounterType.TIME_BASED:
             self.animation_time = get_ticks()

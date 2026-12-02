@@ -115,11 +115,11 @@ class GameEngine():
         ''' 
         Resets the sprites and camera for a new level
         '''
-        self.player = None
-        self.health_bar = None
-        self.level_complete = False
-        self.camera_scroll = 0
-        self.bg_scroll = 0
+        self.player: Player = Player(0, 0)
+        self.health_bar: HealthBar | None = None
+        self.level_complete: bool = False
+        self.camera_scroll: int = 0
+        self.bg_scroll: int = 0
 
         # Create a bunch of empty sprite groups
         self.group_names = [ 'obstacle', 'water', 'decoration', 'exit', 'item',
@@ -134,6 +134,7 @@ class GameEngine():
         '''
 
         # Take an image from the preloaded game tiles
+        assert GameEngine.tile_img_list is not None, "tiles do not exist"
         img = GameEngine.tile_img_list[tile]
         rect = img.get_rect()
         rect.x = idx_x * TILEMAP.TILE_SIZE
@@ -207,6 +208,9 @@ class GameEngine():
             for idx_x, tile in enumerate(row_of_tiles):
                 if tile >= 0: # -1 is an empty space
                     self.load_game_tile(tile, idx_x, idx_y)
+
+        assert self.player is not None, "player does not exist"
+        return self.player
     
 
     def play_sound(self, sound):
@@ -219,7 +223,7 @@ class GameEngine():
         Handles possible player actions based on the buttons that are pressed
         on the controller.
         '''
-
+        assert self.player is not None, "player does not exist"
         if controller.jump and not self.player.in_air:
             self.play_sound(GameEngine.jump_sound_fx)
 
@@ -242,8 +246,9 @@ class GameEngine():
         Handle AI behavior for all enemies.
         '''
         # We keep dead enemies on the screen; only let live ones to do things
+        assert self.player is not None, "player does not exist"
         for enemy in self.groups['enemy']:
-            if enemy.alive:
+            if enemy.is_alive:
                 if enemy.vision.colliderect(self.player.rect):
                     bullet = enemy.shoot()
                     if bullet:
@@ -257,7 +262,8 @@ class GameEngine():
         ''' 
         Check if player collected any item boxes and add to inventory.
         '''
-        for item in spritecollide(self.player, self.groups['item'], True):
+        assert self.player is not None, "player does not exist"
+        for item in spritecollide(self.player, self.groups['item'], True):      # pyright: ignore[reportArgumentType]
             if item.box_type == 'ammo':
                 amount = self.player.ammo + item.quantity
                 self.player.ammo += min(amount, self.player.max_ammo)
@@ -273,7 +279,8 @@ class GameEngine():
         '''
         Check for bullet hit damage and injure Soldier accordingly.
         '''
-        for bullet in spritecollide(self.player, self.groups['bullet'], True):
+        assert self.player is not None, "player does not exist"
+        for bullet in spritecollide(self.player, self.groups['bullet'], True):  # pyright: ignore[reportArgumentType]
             self.player.health -= bullet.damage
         for enemy in self.groups['enemy']:
             for bullet in spritecollide(enemy, self.groups['bullet'], False):
@@ -287,10 +294,11 @@ class GameEngine():
         Check for exploding grenades and initiate animation.
         '''
         # Animate with an explosion and calculate damage against all Soldiers
+        assert self.player is not None, "player does not exist"
         for grenade in self.groups['grenade']:
             if grenade.do_explosion:
                 pos_x, pos_y = grenade.rect.x, grenade.rect.y,
-                explosion = Explosion(pos_x, pos_y, self.counter_type)
+                explosion = Explosion(pos_x, pos_y, True if self.counter_type == CounterType.TIME_BASED else False)
                 self.play_sound(GameEngine.explosion_sound_fx)
                 self.groups['explosion'].add(explosion)
                 self.player.health -= grenade.damage_at(self.player.rect)
@@ -303,9 +311,10 @@ class GameEngine():
         '''
         Determines if the player has died and updates object accordingly.
         '''
+        assert self.player is not None, "player does not exist"
         if (self.player.health <= 0 
                 or self.player.rect.top > SCREEN_HEIGHT
-                or spritecollide(self.player, self.groups['water'], False)):
+                or spritecollide(self.player, self.groups['water'], False)):    # pyright: ignore[reportArgumentType]
             self.player.death()
 
 
@@ -313,7 +322,7 @@ class GameEngine():
         '''
         Determines if the player has finished the current level.
         '''
-        if spritecollide(self.player, self.groups['exit'], False):
+        if spritecollide(self.player, self.groups['exit'], False):              # pyright: ignore[reportArgumentType]
             self.level_complete = True
 
 
@@ -321,8 +330,8 @@ class GameEngine():
         '''
         Moves camera left and right as Player moves to the side of the screen.
         '''
-
         # If the player is moving too far right or left, scroll the screen
+        assert self.player is not None, "player does not exist"        
         if ((self.player.direction == Direction.RIGHT 
                 and self.player.rect.right + self.camera_scroll >= SCROLL_RIGHT
                 and self.bg_scroll + SCREEN_WIDTH < self.world_width)
@@ -385,9 +394,10 @@ class GameEngine():
         and sprite collisions. Instead of returning a value, this function
         updates internal variables that represent the state of the world.
         '''
+        assert self.player is not None, "player does not exist"
 
         # Calculate player movements
-        if self.player.alive:
+        if self.player.is_alive:
             self.player_actions(controller)
             self.apply_physics(self.player)
             self.shift_camera()
@@ -418,6 +428,14 @@ class GameEngine():
         '''
         Blits all of the sprites in the entire world onto the screen.
         '''
+        assert self.player is not None, "player does not exist"
+        assert self.screen is not None, "screen does not exist"
+        assert self.health_bar is not None, "health_bar does not exist"
+        assert self.grenade_bar is not None, "grenade_bar does not exist"
+        assert self.ammo_bar is not None, "ammo_bar does not exist"
+        assert GameEngine.bg_img is not None, "bg_img does not exist"
+        assert GameEngine.bg_ypos is not None, "bg_ypos does not exist"
+
         # Draw the background graphics: sky, mountains, trees, etc.
         # The y-coordinates are offset so that the scene appears correctly
         # (e.g., clouds on top, then mountains, trees on bottom).
@@ -492,6 +510,7 @@ class TextBar():
         '''
         Draws a particular statistics to the given screen surface.
         '''
+        assert TextBar.font is not None, "font does not exist"
         img = TextBar.font.render(text, True, self.color)
         screen.blit(img, (self.x, self.y))
 
